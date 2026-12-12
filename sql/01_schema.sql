@@ -34,6 +34,7 @@ CREATE TABLE product (
     status           VARCHAR(10)  NOT NULL,                -- 분양예정, 분양중, 분양마감
     link             VARCHAR(300),
     FOREIGN KEY (type_id) REFERENCES product_type (type_id),
+    UNIQUE (product_id, type_id),                          -- qualification이 공고의 유형과 일치하는지 검증하기 위한 키
     CHECK (speculation_zone IN ('Y', 'N')),
     CHECK (status IN ('분양예정', '분양중', '분양마감'))
 );
@@ -46,8 +47,7 @@ CREATE TABLE qualification (
     income_limit_pct  INTEGER  NOT NULL,       -- 예: 100, 140
     local_resident    CHAR(1)  NOT NULL DEFAULT 'N',
     PRIMARY KEY (product_id, type_id, household_size),
-    FOREIGN KEY (product_id) REFERENCES product (product_id),
-    FOREIGN KEY (type_id)    REFERENCES product_type (type_id),
+    FOREIGN KEY (product_id, type_id) REFERENCES product (product_id, type_id),  -- 공고에 없는 유형의 자격요건은 저장 불가
     CHECK (household_size BETWEEN 3 AND 8)
 );
 
@@ -69,7 +69,8 @@ CREATE TABLE app_user (
     household_size     INTEGER      NOT NULL,
     household_type     VARCHAR(10)  NOT NULL DEFAULT '해당없음',  -- 3세대이상, 한부모, 해당없음
     minor_children     INTEGER      NOT NULL DEFAULT 0,
-    infant_children    INTEGER      NOT NULL DEFAULT 0,    -- 영유아(만 6세 미만)
+    infant_children    INTEGER      NOT NULL DEFAULT 0,    -- 영유아(만 6세 미만): 다자녀 배점에 사용
+    newborn_children   INTEGER      NOT NULL DEFAULT 0,    -- 신생아(공고일 현재 2세 미만, 태아 포함): 신생아 특별공급 자격에 사용
     homeless_years     INTEGER      NOT NULL DEFAULT 0,    -- 무주택기간
     residence_years    INTEGER      NOT NULL DEFAULT 0,    -- 해당 시·도 연속 거주기간
     subs_years         INTEGER      NOT NULL DEFAULT 0,    -- 입주자저축 가입기간

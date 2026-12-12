@@ -8,12 +8,17 @@ SQL_DIR = Path(__file__).resolve().parent.parent / "sql"
 SETUP = ["01_schema.sql", "02_reference_data.sql", "03_sample_data.sql", "04_views.sql"]
 
 
-@pytest.fixture(scope="module")
-def con():
+def build():
     c = sqlite3.connect(":memory:")
     c.execute("PRAGMA foreign_keys = ON")
     for name in SETUP:
         c.executescript((SQL_DIR / name).read_text(encoding="utf-8"))
+    return c
+
+
+@pytest.fixture(scope="module")
+def con():
+    c = build()
     yield c
     c.close()
 
@@ -84,3 +89,58 @@ def test_foreign_keys_enforced(con):
     with pytest.raises(sqlite3.IntegrityError):
         con.execute("INSERT INTO product (product_id, product_name, type_id, region, sel_method, status) "
                     "VALUES (999, '잘못된 유형', 99, '서울', '가점', '분양중')")
+
+
+def test_newborn_eligibility_uses_under_two_years(con):
+    """신생아 특별공급은 2세 미만 자녀 기준이다. 영유아(6세 미만)만 있는 사용자A는 자격이 없어야 한다."""
+    cats = {r[0] for r in con.execute("SELECT supply_category FROM v_user_category WHERE user_id = 1")}
+    assert "신생아" not in cats
+    cats_b = {r[0] for r in con.execute("SELECT supply_category FROM v_user_category WHERE user_id = 2")}
+    assert "신생아" in cats_b
+
+
+def test_future_scenario_matches_current_when_nothing_changes():
+    """Q4: 기준연도에 변화가 없는 계획이면 예상 가점과 현재 가점이 같아야 한다(gain = 0).
+    소득 기준(80% 이하) 가점이 있는 사용자로 확인해, 가구소득 항목이 빠지면 실패한다."""
+    c = build()
+    c.execute("""INSERT INTO app_user (user_id, user_name, age, region, married, marriage_months, first_home,
+                 household_size, minor_children, residence_years, subs_years, subs_count, monthly_income, budget)
+                 VALUES (5, '사용자E', 30, '경기', 'Y', 20, 'Y', 3, 1, 2, 4, 40, 3500000, 90000000)""")
+    c.execute("INSERT INTO user_plan (user_id, plan_year, plan_marriage, plan_children) VALUES (5, 2024, 'Y', 1)")
+    row = [r for r in query(c, 4) if r["user_name"] == "사용자E"][0]
+    assert row["current_points"] > 0 and row["gain"] == 0
+
+
+def test_future_scenario_marriage_months_grow_for_unmarried():
+    """Q4: 현재 미혼이라도 결혼 계획 연도 이후에는 혼인기간이 해마다 늘어, 8년 뒤에는 혼인기간 점수가 0이 된다."""
+    c = build()
+    c.execute("INSERT INTO user_plan (user_id, plan_year, plan_marriage, plan_children) VALUES (4, 2034, 'Y', 1)")
+    rows = {r["plan_year"]: r["newlywed_points"] for r in query(c, 4) if r["user_name"] == "사용자D"}
+    # 2034년: 혼인 96개월(0점) + 거주 12년(3점) + 납입 150회(3점) + 자녀 1명(1점) + 소득(1점) = 8점
+    assert rows[2034] == 8
+
+
+def test_qualification_type_must_match_product(con):
+    """공고에 없는 유형으로는 자격요건을 넣을 수 없다 (product와 qualification의 type_id 일치)."""
+    with pytest.raises(sqlite3.IntegrityError):
+        con.execute("INSERT INTO qualification VALUES (101, 4, 7, 120, 'N')")
+
+
+def test_income_check_reports_category_mismatch(con):
+    """Q2: 소득만 충족해도 유형 자격이 없으면 category_check가 '비해당'이어야 한다."""
+    rows = [r for r in query(con, 2) if r["product_name"].startswith("C지구") and r["user_name"] == "사용자D"]
+    assert rows and rows[0]["category_check"] == "비해당"
+
+
+def test_shortfall_is_never_negative():
+    """Q5: 자기자금이 분양가보다 커도 자금 부족분은 0 이상이어야 한다."""
+    c = build()
+    c.execute("""INSERT INTO app_user (user_id, user_name, age, region, household_size, minor_children,
+                 monthly_income, budget) VALUES (6, '사용자F', 40, '경기', 4, 2, 8000000, 900000000)""")
+    rows = [r for r in query(c, 5) if r["user_name"] == "사용자F"]
+    assert rows and all(r["shortfall"] == 0 and r["shortfall_pct"] == 0 for r in rows)
+
+
+def test_closing_soon_excludes_closed_products(con):
+    """Q6: 이미 마감된 공고(D지구 민간분양)는 결과에 나오면 안 된다."""
+    assert all(not r["product_name"].startswith("D지구") for r in query(con, 6))

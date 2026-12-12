@@ -49,10 +49,13 @@ JOIN score_rule r
   AND m.metric_value <  r.max_value
 GROUP BY m.user_id, r.supply_category;
 
--- 특별공급 유형별 기본 신청 자격
+-- 특별공급 유형별 기본 신청 자격 (현재 다자녀·신혼부부·신생아 3개 유형만 판정한다)
+--  · 다자녀: 공고일 현재 미성년 자녀 2명 이상
+--  · 신혼부부: 혼인 7년(84개월) 이내
+--  · 신생아: 공고일 현재 2세 미만 자녀(태아 포함) 1명 이상 (혼인 여부 무관)
 CREATE VIEW v_user_category AS
 SELECT user_id, '다자녀' AS supply_category FROM app_user WHERE minor_children >= 2
 UNION ALL
 SELECT user_id, '신혼부부' FROM app_user WHERE married = 'Y' AND marriage_months <= 84
 UNION ALL
-SELECT user_id, '신생아'   FROM app_user WHERE infant_children >= 1;
+SELECT user_id, '신생아'   FROM app_user WHERE newborn_children >= 1;

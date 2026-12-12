@@ -17,12 +17,12 @@ INSERT INTO qualification (product_id, type_id, household_size, income_limit_pct
  (104, 7, 3, 140, 'N'), (104, 7, 4, 140, 'N'), (104, 7, 5, 140, 'N');
 
 INSERT INTO app_user (user_id, user_name, age, region, married, marriage_months, first_home, household_size,
-                      household_type, minor_children, infant_children, homeless_years, residence_years,
+                      household_type, minor_children, infant_children, newborn_children, homeless_years, residence_years,
                       subs_years, subs_count, monthly_income, budget) VALUES
- (1, '사용자A', 38, '경기', 'Y', 110, 'Y', 5, '해당없음', 3, 1, 9, 12, 11, 130, 8200000, 150000000),
- (2, '사용자B', 31, '경기', 'Y',  20, 'Y', 3, '해당없음', 1, 1, 3,  2,  4,  40, 6100000,  90000000),
- (3, '사용자C', 33, '서울', 'Y',  50, 'N', 4, '해당없음', 2, 2, 5,  6,  7,  70, 9800000, 200000000),
- (4, '사용자D', 29, '경기', 'N', NULL,'Y', 1, '해당없음', 0, 0, 2,  2,  3,  30, 3900000,  60000000);
+ (1, '사용자A', 38, '경기', 'Y', 110, 'Y', 5, '해당없음', 3, 1, 0, 9, 12, 11, 130, 8200000, 150000000),
+ (2, '사용자B', 31, '경기', 'Y',  20, 'Y', 3, '해당없음', 1, 1, 1, 3,  2,  4,  40, 6100000,  90000000),
+ (3, '사용자C', 33, '서울', 'Y',  50, 'N', 4, '해당없음', 2, 2, 1, 5,  6,  7,  70, 9800000, 200000000),
+ (4, '사용자D', 29, '경기', 'N', NULL,'Y', 1, '해당없음', 0, 0, 0, 2,  2,  3,  30, 3900000,  60000000);
 
 INSERT INTO user_plan (user_id, plan_year, plan_marriage, plan_children, plan_parent_support) VALUES
  (4, 2026, 'Y', 0, 'N'),

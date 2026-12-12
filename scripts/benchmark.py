@@ -55,16 +55,18 @@ def build(con: sqlite3.Connection, n_users: int, n_products: int) -> None:
     for uid in range(1, n_users + 1):
         married = random.random() < 0.6
         hs = random.randint(1, 7)
+        infant = random.randint(0, 2)
+        newborn = 1 if infant >= 1 and uid % 3 == 0 else 0   # 영유아 중 일부만 2세 미만(난수 흐름은 그대로 유지)
         users.append((uid, f"가상사용자{uid}", random.randint(25, 50), random.choice(REGIONS),
                       "Y" if married else "N", random.randint(1, 150) if married else None,
-                      random.choice("YN"), hs, "해당없음", random.randint(0, 4), random.randint(0, 2),
+                      random.choice("YN"), hs, "해당없음", random.randint(0, 4), infant, newborn,
                       random.randint(0, 15), random.randint(0, 20), random.randint(0, 15),
                       random.randint(0, 180), random.randint(250, 1100) * 10_000,
                       random.randint(30, 400) * 1_000_000))
         if random.random() < 0.3:
             plans.append((uid, 2026, "Y", random.randint(0, 2), "N"))
             plans.append((uid, 2028, "Y", random.randint(0, 3), "N"))
-    con.executemany("INSERT INTO app_user VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", users)
+    con.executemany("INSERT INTO app_user VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", users)
     con.executemany("INSERT INTO user_plan VALUES (?,?,?,?,?)", plans)
     con.commit()
 
